@@ -1,0 +1,24 @@
+{
+  "path": "hardware/interfaces",
+  "repository": "cloyuri_android_hardware_interfaces",
+  "source_revision": "5070494976478a67b3832e7e0622a66fbd62247f",
+  "history": "current source snapshot; upstream ancestry is not included",
+  "excluded_files": [],
+  "verified_upstream_test_keys": [
+    {
+      "path": "apexkey/com.android.hardware.pem",
+      "blob": "4d2882b3d50f390ee5eb06bb4b3610b29725206d",
+      "verification": "identical object in original platform upstream repository"
+    },
+    {
+      "path": "security/keymint/aidl/vts/functional/KeyMintTest.cpp",
+      "blob": "10aeffdd3db66a3cb5d8463f6f927b0682eb4be8",
+      "verification": "identical object in original platform upstream repository"
+    },
+    {
+      "path": "apexkey/com.android.hardware.pk8",
+      "blob": "97007d272d989698c24f714e52ff2b7ee1c8ee37",
+      "verification": "identical object in original platform upstream repository"
+    }
+  ]
+}
