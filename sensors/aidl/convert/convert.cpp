@@ -16,6 +16,7 @@
 
 #include "aidl/sensors/convert.h"
 #include "android-base/logging.h"
+#include <android-base/properties.h>
 
 namespace android {
 namespace hardware {
@@ -144,11 +145,28 @@ void convertToSensorEvent(const Event& src, sensors_event_t* dst) {
             break;
         }
 
+        // Some OEM sensor stacks transport light/proximity plus two auxiliary values.
+        // Keep the native event intact for their NDK bridge; standard scalar events
+        // remain valid and do not acquire fabricated auxiliary readings.
+        case SensorType::LIGHT:
+        case SensorType::PROXIMITY: {
+            if (::android::base::GetBoolProperty(
+                        "ro.cloyuri.compat.sensor_light_proximity_data", false)
+                    && src.payload.getTag() == Event::EventPayload::Tag::data) {
+                memcpy(dst->data, src.payload.get<Event::EventPayload::data>().values.data(),
+                       3 * sizeof(float));
+            } else if (::android::base::GetBoolProperty("ro.cloyuri.compat.sensor_scalar", false)
+                    && src.payload.getTag() == Event::EventPayload::Tag::data) {
+                dst->data[0] = src.payload.get<Event::EventPayload::data>().values[0];
+            } else {
+                dst->data[0] = src.payload.get<Event::EventPayload::scalar>();
+            }
+            break;
+        }
+
         case SensorType::HINGE_ANGLE:
         case SensorType::DEVICE_ORIENTATION:
-        case SensorType::LIGHT:
         case SensorType::PRESSURE:
-        case SensorType::PROXIMITY:
         case SensorType::RELATIVE_HUMIDITY:
         case SensorType::AMBIENT_TEMPERATURE:
         case SensorType::SIGNIFICANT_MOTION:
@@ -162,7 +180,12 @@ void convertToSensorEvent(const Event& src, sensors_event_t* dst) {
         case SensorType::MOTION_DETECT:
         case SensorType::HEART_BEAT:
         case SensorType::LOW_LATENCY_OFFBODY_DETECT: {
-            dst->data[0] = src.payload.get<Event::EventPayload::scalar>();
+            if (::android::base::GetBoolProperty("ro.cloyuri.compat.sensor_scalar", false)
+                    && src.payload.getTag() == Event::EventPayload::Tag::data) {
+                dst->data[0] = src.payload.get<Event::EventPayload::data>().values[0];
+            } else {
+                dst->data[0] = src.payload.get<Event::EventPayload::scalar>();
+            }
             break;
         }
 
@@ -358,10 +381,21 @@ void convertFromSensorEvent(const sensors_event_t& src, Event* dst) {
             break;
         }
 
-        case SensorType::DEVICE_ORIENTATION:
         case SensorType::LIGHT:
+        case SensorType::PROXIMITY: {
+            if (::android::base::GetBoolProperty(
+                        "ro.cloyuri.compat.sensor_light_proximity_data", false)) {
+                Event::EventPayload::Data data{};
+                memcpy(data.values.data(), src.data, 3 * sizeof(float));
+                dst->payload.set<Event::EventPayload::Tag::data>(data);
+            } else {
+                dst->payload.set<Event::EventPayload::Tag::scalar>((float)src.data[0]);
+            }
+            break;
+        }
+
+        case SensorType::DEVICE_ORIENTATION:
         case SensorType::PRESSURE:
-        case SensorType::PROXIMITY:
         case SensorType::RELATIVE_HUMIDITY:
         case SensorType::AMBIENT_TEMPERATURE:
         case SensorType::SIGNIFICANT_MOTION:
