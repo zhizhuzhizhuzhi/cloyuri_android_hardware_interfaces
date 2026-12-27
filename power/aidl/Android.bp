@@ -101,6 +101,20 @@ cc_defaults {
     ],
 }
 
+// Use the same version as the regular Power HAL defaults when a legacy vendor needs
+// the generated AIDL implementation linked into the service.
+cc_defaults {
+    name: "android.hardware.power-ndk_product_linkage",
+    shared_libs: select(soong_config_variable("android_power_hal", "static_vendor_linkage"), {
+        true: [],
+        default: [power_version + "-ndk"],
+    }),
+    static_libs: select(soong_config_variable("android_power_hal", "static_vendor_linkage"), {
+        true: [power_version + "-ndk"],
+        default: [],
+    }),
+}
+
 cc_defaults {
     name: "android.hardware.power-ndk_export_shared",
     shared_libs: [
